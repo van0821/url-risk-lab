@@ -1,0 +1,344 @@
+{
+  "schema_version": 1,
+  "model_type": "RandomForestClassifier",
+  "model_params": {
+    "n_estimators": 100,
+    "random_state": 42,
+    "n_jobs": -1
+  },
+  "model_path": "D:\\sentilab\\day1\\models\\day06\\random_forest.joblib",
+  "data_path": "D:\\sentilab\\data\\processed\\day06\\features.csv",
+  "selected_threshold": 0.1,
+  "threshold_policy": "Recall-priority threshold selected on validation; test was not used to tune the threshold.",
+  "dataset": {
+    "rows": 234687,
+    "feature_count": 30,
+    "split_rows": {
+      "train": 160446,
+      "validation": 37176,
+      "test": 37065
+    },
+    "label_counts": {
+      "0": 134849,
+      "1": 99838
+    }
+  },
+  "feature_columns": [
+    "url_length",
+    "hostname_length",
+    "path_length",
+    "query_length",
+    "dot_count",
+    "hyphen_count",
+    "slash_count",
+    "at_count",
+    "percent_count",
+    "digit_count",
+    "has_https",
+    "has_port",
+    "starts_with_www",
+    "has_punycode",
+    "has_double_slash_in_path",
+    "hostname_label_count",
+    "longest_hostname_label_length",
+    "hostname_hyphen_count",
+    "hostname_digit_count",
+    "tld_length",
+    "path_depth",
+    "query_parameter_count",
+    "colon_count",
+    "equals_count",
+    "ampersand_count",
+    "question_mark_count",
+    "has_ip_address",
+    "has_encoded_http",
+    "suspicious_keyword_count",
+    "last_path_segment_length"
+  ],
+  "feature_importance": [
+    {
+      "feature": "has_https",
+      "importance": 0.4344994030948294
+    },
+    {
+      "feature": "starts_with_www",
+      "importance": 0.20929503626041718
+    },
+    {
+      "feature": "digit_count",
+      "importance": 0.0750242534460355
+    },
+    {
+      "feature": "url_length",
+      "importance": 0.0569200345148526
+    },
+    {
+      "feature": "hostname_digit_count",
+      "importance": 0.04863601699383169
+    },
+    {
+      "feature": "path_length",
+      "importance": 0.039601290774271034
+    },
+    {
+      "feature": "last_path_segment_length",
+      "importance": 0.025391815553650048
+    },
+    {
+      "feature": "path_depth",
+      "importance": 0.018948149029221158
+    },
+    {
+      "feature": "hostname_hyphen_count",
+      "importance": 0.015368610600754931
+    },
+    {
+      "feature": "hostname_length",
+      "importance": 0.015343464343459427
+    },
+    {
+      "feature": "hyphen_count",
+      "importance": 0.013460549473906284
+    },
+    {
+      "feature": "hostname_label_count",
+      "importance": 0.013447807973666669
+    },
+    {
+      "feature": "dot_count",
+      "importance": 0.009711474145216678
+    },
+    {
+      "feature": "tld_length",
+      "importance": 0.009052961703208979
+    },
+    {
+      "feature": "longest_hostname_label_length",
+      "importance": 0.006428855817774705
+    },
+    {
+      "feature": "slash_count",
+      "importance": 0.005368482770225713
+    },
+    {
+      "feature": "suspicious_keyword_count",
+      "importance": 0.001471115114712454
+    },
+    {
+      "feature": "query_parameter_count",
+      "importance": 0.001107396906209957
+    },
+    {
+      "feature": "query_length",
+      "importance": 0.0005788240020001648
+    },
+    {
+      "feature": "question_mark_count",
+      "importance": 0.00021958074642237037
+    },
+    {
+      "feature": "equals_count",
+      "importance": 5.969695115137631e-05
+    },
+    {
+      "feature": "has_punycode",
+      "importance": 3.581169540128571e-05
+    },
+    {
+      "feature": "has_ip_address",
+      "importance": 8.983082369627504e-06
+    },
+    {
+      "feature": "has_double_slash_in_path",
+      "importance": 5.124803070653627e-06
+    },
+    {
+      "feature": "colon_count",
+      "importance": 4.841580930373117e-06
+    },
+    {
+      "feature": "ampersand_count",
+      "importance": 4.50451844482309e-06
+    },
+    {
+      "feature": "percent_count",
+      "importance": 2.369661510292222e-06
+    },
+    {
+      "feature": "has_port",
+      "importance": 1.8462765146677414e-06
+    },
+    {
+      "feature": "at_count",
+      "importance": 1.6981659400432796e-06
+    },
+    {
+      "feature": "has_encoded_http",
+      "importance": 0.0
+    }
+  ],
+  "validation": {
+    "confusion_matrix": [
+      [
+        19920,
+        179
+      ],
+      [
+        102,
+        16975
+      ]
+    ],
+    "tn": 19920,
+    "fp": 179,
+    "fn": 102,
+    "tp": 16975,
+    "precision": 0.9895651160079282,
+    "recall": 0.9940270539321895,
+    "f1": 0.9917910665770793,
+    "accuracy": 0.9924413600172154,
+    "pr_auc": 0.9982210066263831,
+    "false_positive_rate": 0.00890591571719986,
+    "false_negative_rate": 0.005972946067810505
+  },
+  "test": {
+    "confusion_matrix": [
+      [
+        20217,
+        108
+      ],
+      [
+        97,
+        16643
+      ]
+    ],
+    "tn": 20217,
+    "fp": 108,
+    "fn": 97,
+    "tp": 16643,
+    "precision": 0.9935526237239568,
+    "recall": 0.994205495818399,
+    "f1": 0.9938789525544176,
+    "accuracy": 0.9944691757722919,
+    "pr_auc": 0.9981317928065859,
+    "false_positive_rate": 0.005313653136531365,
+    "false_negative_rate": 0.005794504181600955
+  },
+  "error_analysis": {
+    "scope": "test",
+    "false_positive": {
+      "count": 108,
+      "rate": 0.005313653136531365,
+      "mean_probability": 0.22057090431604823,
+      "largest_mean_differences_vs_true_negative": [
+        {
+          "feature": "url_length",
+          "error_mean": 33.7037037037037,
+          "correct_mean": 28.20398674382945,
+          "difference": 5.499716959874252
+        },
+        {
+          "feature": "hostname_length",
+          "error_mean": 24.703703703703702,
+          "correct_mean": 19.20398674382945,
+          "difference": 5.499716959874252
+        },
+        {
+          "feature": "longest_hostname_label_length",
+          "error_mean": 14.287037037037036,
+          "correct_mean": 10.909778898946431,
+          "difference": 3.377258138090605
+        },
+        {
+          "feature": "digit_count",
+          "error_mean": 1.1203703703703705,
+          "correct_mean": 0.0460998169857051,
+          "difference": 1.0742705533846653
+        },
+        {
+          "feature": "hostname_digit_count",
+          "error_mean": 1.1203703703703705,
+          "correct_mean": 0.0460998169857051,
+          "difference": 1.0742705533846653
+        },
+        {
+          "feature": "hyphen_count",
+          "error_mean": 0.7777777777777778,
+          "correct_mean": 0.08013058317257753,
+          "difference": 0.6976471946052003
+        },
+        {
+          "feature": "hostname_hyphen_count",
+          "error_mean": 0.7777777777777778,
+          "correct_mean": 0.08013058317257753,
+          "difference": 0.6976471946052003
+        },
+        {
+          "feature": "tld_length",
+          "error_mean": 3.0277777777777777,
+          "correct_mean": 2.720532225354899,
+          "difference": 0.30724555242287854
+        }
+      ]
+    },
+    "false_negative": {
+      "count": 97,
+      "rate": 0.005794504181600955,
+      "mean_probability": 0.007814653712456762,
+      "largest_mean_differences_vs_true_positive": [
+        {
+          "feature": "url_length",
+          "error_mean": 30.7319587628866,
+          "correct_mean": 46.52298263534219,
+          "difference": -15.79102387245559
+        },
+        {
+          "feature": "path_length",
+          "error_mean": 1.0,
+          "correct_mean": 8.009313224779186,
+          "difference": -7.009313224779186
+        },
+        {
+          "feature": "query_length",
+          "error_mean": 0.0,
+          "correct_mean": 5.496184582106592,
+          "difference": -5.496184582106592
+        },
+        {
+          "feature": "hostname_length",
+          "error_mean": 21.7319587628866,
+          "correct_mean": 25.392597488433577,
+          "difference": -3.6606387255469777
+        },
+        {
+          "feature": "digit_count",
+          "error_mean": 0.12371134020618557,
+          "correct_mean": 3.527008351859641,
+          "difference": -3.4032970116534553
+        },
+        {
+          "feature": "last_path_segment_length",
+          "error_mean": 0.0,
+          "correct_mean": 2.254641591059304,
+          "difference": -2.254641591059304
+        },
+        {
+          "feature": "hostname_digit_count",
+          "error_mean": 0.12371134020618557,
+          "correct_mean": 1.712551823589497,
+          "difference": -1.5888404833833114
+        },
+        {
+          "feature": "longest_hostname_label_length",
+          "error_mean": 12.845360824742269,
+          "correct_mean": 13.490716817881392,
+          "difference": -0.6453559931391233
+        }
+      ]
+    }
+  },
+  "known_limitations": [
+    "The dataset has strong collection bias: all normal samples use HTTPS, while HTTP samples are all labeled phishing.",
+    "Test metrics come from the same dataset distribution and may not generalize to real URLs.",
+    "Feature importance describes model usage, not causal effects."
+  ]
+}
