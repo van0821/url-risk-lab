@@ -1,6 +1,6 @@
 # URL Risk Lab
 
-一个用于学习 AI 恶意网址检测的零基础项目。`v0.1` 已完成 URL 规范化、30 个 URL 文本特征、RandomForest 离线训练、模型评估和命令行预测。FastAPI 扫描接口目前仍返回模拟结果，尚未接入真实模型。
+一个用于学习 AI 恶意网址检测的零基础项目。`v0.2` 已完成 URL 规范化、30 个 URL 文本特征、RandomForest 离线训练、模型评估、命令行预测，以及 FastAPI + PostgreSQL 后端。扫描接口会调用真实模型预测并保存扫描记录。
 
 项目只分析 URL 文本，不访问、点击或执行待检测网站。
 
@@ -11,10 +11,24 @@
 - `GET /health`：检查 API 服务是否正在运行。
 - `GET /api/ping`：返回固定的 JSON 响应，用于验证接口连通性。
 - `GET /docs`：打开 FastAPI 自动生成的 Swagger UI。
-- `POST /api/scan`：接收 URL 文本，只允许 HTTP/HTTPS，并返回规范化结果。
-- `GET /api/scans?limit=2`：返回模拟历史记录，`limit` 范围为 1 到 10。
+- `POST /api/scan`：接收 URL 文本，完成规范化、真实模型预测，并把扫描记录保存到 PostgreSQL。
+- `GET /api/scans?limit=2&offset=0`：从 PostgreSQL 分页查询扫描历史，按时间倒序返回。
+- `GET /api/scans/{scan_id}`：查询单条扫描详情；记录不存在时返回 `404`。
 
-注意：`POST /api/scan` 中的 `risk_score=0.2` 和 `label=safe` 仍是固定模拟值。
+`risk_score` 和 `label_result` 来自当前模型。模型输出只是当前项目和当前数据分布下的预测，不代表真实世界中的安全结论。
+
+### 扫描数据流
+
+```text
+URL 请求
+-> Pydantic 请求结构校验
+-> URL 业务校验与规范化
+-> 提取 30 个 URL-only 特征
+-> RandomForest 输出钓鱼概率
+-> 按阈值生成 label_result
+-> 保存扫描记录到 PostgreSQL
+-> 返回统一 JSON 响应
+```
 
 ### 离线模型与 CLI
 
@@ -35,7 +49,7 @@ Content-Type: application/json
 
 ```json
 {
-  "url": "HTTPS://Example.COM:443/login?next=/account#top"
+  "url": "https://www.example.com/"
 }
 ```
 
@@ -47,23 +61,27 @@ Content-Type: application/json
 
 ```json
 {
-  "url_raw": "HTTPS://Example.COM:443/login?next=/account#top",
-  "url_canonical": "https://example.com/login?next=/account",
-  "domain": "example.com",
-  "url_length": 39,
-  "risk_score": 0.2,
-  "label": "safe"
+  "scan_id": "scan-850682bafc69454d867103990772b2d6",
+  "url_raw": "https://www.example.com/",
+  "url_canonical": "https://www.example.com/",
+  "risk_score": 0.004339,
+  "label_result": "normal",
+  "request_source": "api",
+  "model_version": "day06-random-forest-v1",
+  "created_at": "2026-11-24T12:43:11.343120"
 }
 ```
 
 字段含义：
 
+- `scan_id`：扫描记录的唯一主键。
 - `url_raw`：原样保留客户端提交的 URL。
 - `url_canonical`：规范化后的 URL。
-- `domain`：规范化后的主机名。
-- `url_length`：规范化 URL 的字符数。
-- `risk_score`：当前为模拟风险分数，范围为 0 到 1。
-- `label`：根据模拟分数生成的展示标签。
+- `risk_score`：当前模型输出的钓鱼概率，范围为 0 到 1，不代表经真实世界验证的结论。
+- `label_result`：根据模型概率和 `0.1` 阈值生成的 `normal` 或 `phishing` 标签。
+- `request_source`：请求来源，当前取值为 `api` 或 `cli`。
+- `model_version`：当前使用模型的版本。
+- `created_at`：扫描记录写入数据库的时间。
 
 ### URL 规范化规则
 
@@ -77,24 +95,35 @@ Content-Type: application/json
 ### 错误码
 
 - `400`：协议不是 HTTP/HTTPS、URL 缺少域名，或端口无法解析。
-- `404`：请求的路径不存在。
+- `404`：请求的路径不存在，或指定的扫描记录不存在。
 - `422`：请求体缺少 `url`，或 `limit` 的类型、范围不合法。
+- `503`：数据库连接或查询失败，服务当前无法完成请求。
 - `500`：服务端发生未处理异常。客户端输入错误不应使用该状态码。
 
 ## 历史接口
 
 ```text
-GET /api/scans?limit=1
+GET /api/scans?limit=2&offset=0
 ```
 
 - `limit` 是查询参数。
 - 默认值为 `2`。
 - 合法范围是 `1` 到 `10`。
+- `offset` 表示先跳过的记录数，不能小于 `0`。
 - 返回数组，数组中的记录数量由 `limit` 决定。
+- 结果按 `created_at DESC, scan_id DESC` 稳定倒序。
 
 ```powershell
 Invoke-RestMethod -Method Get -Uri 'http://127.0.0.1:8000/api/scans?limit=1'
 ```
+
+查询单条详情：
+
+```powershell
+Invoke-RestMethod -Method Get -Uri 'http://127.0.0.1:8000/api/scans/{scan_id}'
+```
+
+把 `{scan_id}` 替换为历史列表中真实返回的 ID。
 
 ## CLI 离线预测
 
@@ -156,6 +185,8 @@ test 集当前指标：
 - Python 3.13.1
 - Git
 - PowerShell
+- Docker Desktop（使用容器化 PostgreSQL 和 API 时）
+- Docker Compose v2+
 
 Python 包版本记录在 `requirements.txt` 中：
 
@@ -167,7 +198,49 @@ httpx==0.28.1
 pandas==3.1.0
 tldextract==5.4.0
 scikit-learn==1.7.2
+SQLAlchemy==2.1.9
+psycopg[binary]==3.3.9
+python-dotenv==1.2.4
 ```
+
+## Docker Compose 启动（Day 13）
+
+前置条件：Docker Desktop 已启动。
+
+首次使用时，根据模板创建本地环境文件，并把占位密码替换为本地开发密码：
+
+```powershell
+Copy-Item .env.example .env
+```
+
+如果 `.env` 已存在，不要覆盖它。
+
+启动 API 和 PostgreSQL：
+
+```powershell
+docker compose up -d --build
+```
+
+检查服务状态和健康检查：
+
+```powershell
+docker compose ps
+Invoke-RestMethod -Uri 'http://127.0.0.1:8000/health'
+```
+
+查看 API 日志：
+
+```powershell
+docker compose logs -f api
+```
+
+停止并移除容器与网络，但保留命名卷中的数据：
+
+```powershell
+docker compose down
+```
+
+不要随意执行 `docker compose down -v`，该命令会删除数据库命名卷。
 
 ## 启动项目
 
@@ -216,7 +289,7 @@ python -m uvicorn app.main:app --reload
 扫描 URL：
 
 ```powershell
-$body = '{"url":"HTTPS://Example.COM:443/login?next=/account#top"}'
+$body = '{"url":"https://www.example.com/"}'
 
 Invoke-RestMethod `
   -Method Post `
@@ -242,28 +315,21 @@ Invoke-RestMethod `
 当前实际结果：
 
 ```text
-15 passed, 1 warning
+31 passed, 1 warning
 ```
 
 警告来自 `starlette.testclient` 对 `anyio.abc.BlockingPortal` 的第三方弃用提示，不影响测试结果。
 
 当前测试覆盖：
 
-- 缺少 `url` 返回 `422`
-- 原样保留 `url_raw`
-- 规范化 URL、域名的长度和模拟结果
-- 保留非默认端口
-- 非法协议和缺少域名返回 `400`
-- 非法端口返回 `400`
-- `limit` 限制返回数量
-- 非法 `limit` 返回 `422`
-- 共享 URL 规范化函数删除默认端口和片段
-- 非法协议抛出可读 `ValueError`
-- 特征提取固定返回 30 个数值特征
-- IP 地址和编码协议特征
-- 路径末尾 `/` 的边界处理
-- CLI 成功输出概率和标签
-- CLI 对非法 URL 返回非零退出码且不输出 Traceback
+- 健康检查和 Ping 接口。
+- 扫描请求结构、非法协议、非法端口和 URL 规范化。
+- 真实模型预测结果和重复输入的数值稳定性。
+- PostgreSQL 扫描记录保存、事务顺序、提交失败回滚和数据库异常处理。
+- 历史列表分页、稳定倒序、详情查询、`404` 和 `503`。
+- 30 个 URL 特征、IP/编码协议特征和路径边界。
+- CLI 成功输出，以及非法 URL 的非零退出行为。
+- 数据库连接配置和模型特征数量契约。
 
 ## 项目结构
 
@@ -271,8 +337,18 @@ Invoke-RestMethod `
 day1/
 |-- app/
 |   |-- __init__.py
+|   |-- database.py
 |   |-- main.py
+|   |-- model_loader.py
+|   |-- models.py
+|   |-- prediction_service.py
+|   |-- scan_repository.py
+|   |-- scan_service.py
+|   |-- schemas.py
 |   `-- url_utils.py
+|-- docker/
+|   `-- initdb/
+|       `-- 01_create_scans.sql
 |-- models/
 |   `-- day06/
 |       `-- random_forest.joblib
@@ -286,13 +362,24 @@ day1/
 |   |-- day06_build_features.py
 |   |-- day06_features.py
 |   |-- day06_train.py
+|   |-- day09_orm_demo.py
 |   `-- day07_predict.py
 |-- test/
+|   |-- conftest.py
 |   |-- test_day3.py
 |   |-- test_day06_features.py
 |   |-- test_day07_cli.py
+|   |-- test_day10_database.py
+|   |-- test_day10_prediction.py
+|   |-- test_day11_history.py
+|   |-- test_day12_health.py
+|   |-- test_day12_repository.py
 |   `-- test_url_utils.py
+|-- .dockerignore
+|-- .env.example
 |-- .gitignore
+|-- compose.yaml
+|-- Dockerfile
 |-- README.md
 `-- requirements.txt
 ```
@@ -301,16 +388,20 @@ day1/
 
 `app/url_utils.py` 是 API 和 CLI 共用的 URL 规范化入口。`scripts/day07_predict.py` 是离线命令行预测入口。
 
+`app/scan_service.py` 负责扫描业务编排，`app/prediction_service.py` 负责特征与模型预测，`app/scan_repository.py` 负责数据库读写。
+
 ## 安全边界
 
 - 当前只接收并规范化 URL 文本，不访问该网站。
 - 不执行网页中的脚本，也不点击可疑链接。
-- FastAPI `/api/scan` 的 `risk_score` 和 `label` 仍然是模拟结果。
-- CLI 使用真实离线 RandomForest，不代表真实世界安全结论。
+- FastAPI `/api/scan` 使用当前项目训练的真实 RandomForest，但模型输出不代表真实世界安全结论。
+- `risk_score=1.0` 也只表示模型给出极高钓鱼分数，不表示网站已经过真实性验证。
+- 手工验收时 `https://example.com/` 被当前模型判为钓鱼，说明误报和训练集偏差仍然存在。
 - 训练数据存在明显采集偏差：正常样本均使用 HTTPS 和 `www.`，HTTP 样本均标为钓鱼。
 - 模型可能依赖 `has_https`、`starts_with_www` 等捷径特征，真实泛化能力尚未通过独立数据验证。
 - 特征重要性表示模型总体使用程度，不是单条 URL 的因果解释。
 - `joblib.load()` 只应加载自己生成或明确可信的模型文件。
-- 当前尚未接入数据库、前端、Docker 或生产部署。
+- PostgreSQL、Docker Compose 和后端接口已接入；前端、CI、生产部署和数据库迁移尚未实现。
+- 当前自动化测试主要使用假 Session 或服务替身，真实 PostgreSQL 写读仍以手工集成验收为主。
 - `.venv` 是本地生成的虚拟环境，不提交到 Git。
 - 依赖通过 `requirements.txt` 重建。
