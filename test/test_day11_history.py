@@ -78,6 +78,20 @@ def test_existing_scan_detail_returns_200(client, monkeypatch):
     assert response.json()["scan_id"] == "scan-test-001"
 
 
+def test_scan_detail_serializes_naive_utc_timestamp_with_offset(client, monkeypatch):
+    scan = make_scan()
+    scan.created_at = datetime(2026, 11, 21, 10, 0)
+    monkeypatch.setattr(
+        "app.main.get_scan_detail",
+        lambda session, scan_id: scan,
+    )
+
+    response = client.get("/api/scans/scan-test-001")
+
+    assert response.status_code == 200
+    assert response.json()["created_at"] == "2026-11-21T10:00:00+00:00"
+
+
 def test_missing_scan_detail_returns_404(client, monkeypatch):
     monkeypatch.setattr(
         "app.main.get_scan_detail",

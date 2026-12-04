@@ -35,6 +35,7 @@ def test_scan_returns_complete_normalized_result(client):
         "request_source",
         "model_version",
         "created_at",
+        "key_features",
     }
     assert body["scan_id"].startswith("scan-")
     assert body["risk_score"] == 1.0
@@ -109,6 +110,22 @@ def test_invalid_limit_returns_422(client):
         detail = response.json()["detail"][0]
         assert detail["loc"] == ["query", "limit"]
 
+def test_cors_preflight_allows_history_get(client):
+    response = client.options(
+        "/api/scans",
+        headers={
+            "Origin": "http://127.0.0.1:5173",
+            "Access-Control-Request-Method": "GET",
+        },
+    )
+
+    assert response.status_code == 200
+    assert (
+        response.headers["access-control-allow-origin"]
+        == "http://127.0.0.1:5173"
+    )
+    assert "GET" in response.headers["access-control-allow-methods"]
+
 def test_invalid_port_returns_400(client):
     response = client.post(
         "/api/scan",
@@ -118,3 +135,22 @@ def test_invalid_port_returns_400(client):
     assert response.status_code == 400
     body = response.json()
     assert "端口" in body["detail"]
+
+def test_scan_returns_key_features(client):
+    response = client.post(
+        "/api/scan",
+        json={"url": "https://www.example.com/"},
+    )
+    body = response.json()
+
+    assert response.status_code == 200
+    assert "key_features" in body
+    features = body["key_features"]
+    assert len(features) == 5
+    assert set(features[0]) == {"feature", "value", "importance"}
+    assert features[0]["feature"] == "has_https"
+    assert features[0]["value"] == 1
+    assert features[0]["importance"] == 0.434499
+
+    importances = [item["importance"] for item in features]
+    assert importances == sorted(importances, reverse=True)

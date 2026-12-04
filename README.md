@@ -1,6 +1,6 @@
 # URL Risk Lab
 
-一个用于学习 AI 恶意网址检测的零基础项目。`v0.2` 已完成 URL 规范化、30 个 URL 文本特征、RandomForest 离线训练、模型评估、命令行预测，以及 FastAPI + PostgreSQL 后端。扫描接口会调用真实模型预测并保存扫描记录。
+一个用于学习 AI 恶意网址检测的零基础项目。`v0.3` 已完成 URL 规范化、30 个 URL 文本特征、RandomForest 离线训练、模型评估、命令行预测、FastAPI + PostgreSQL 后端，以及 React + TypeScript 前端。浏览器可以提交 URL、展示风险结果、分页查看历史并打开单条详情。
 
 项目只分析 URL 文本，不访问、点击或执行待检测网站。
 
@@ -16,6 +16,14 @@
 - `GET /api/scans/{scan_id}`：查询单条扫描详情；记录不存在时返回 `404`。
 
 `risk_score` 和 `label_result` 来自当前模型。模型输出只是当前项目和当前数据分布下的预测，不代表真实世界中的安全结论。
+
+### React 前端
+
+- 输入 HTTP/HTTPS URL 并完成本地格式校验。
+- 调用真实 `POST /api/scan`，展示风险分数、标签、置信度和关键特征。
+- 展示加载、空数据、超时、网络失败和渲染异常状态。
+- 分页查询扫描历史，并查看单条扫描详情。
+- 在 `640px` 以下将历史表格转换为移动端卡片布局。
 
 ### 扫描数据流
 
@@ -68,7 +76,7 @@ Content-Type: application/json
   "label_result": "normal",
   "request_source": "api",
   "model_version": "day06-random-forest-v1",
-  "created_at": "2026-11-24T12:43:11.343120"
+  "created_at": "2026-11-24T12:43:11.343120+00:00"
 }
 ```
 
@@ -81,7 +89,7 @@ Content-Type: application/json
 - `label_result`：根据模型概率和 `0.1` 阈值生成的 `normal` 或 `phishing` 标签。
 - `request_source`：请求来源，当前取值为 `api` 或 `cli`。
 - `model_version`：当前使用模型的版本。
-- `created_at`：扫描记录写入数据库的时间。
+- `created_at`：扫描记录写入数据库的时间，使用带 UTC 偏移的 ISO 8601 格式；浏览器负责转换为用户本地时间。
 
 ### URL 规范化规则
 
@@ -284,6 +292,20 @@ python -m uvicorn app.main:app --reload
 
 停止服务器时，在运行服务器的终端按 `Ctrl+C`。
 
+再打开一个新终端启动前端：
+
+```powershell
+cd D:\sentilab\day1\frontend
+npm ci
+npm run dev -- --host 127.0.0.1
+```
+
+浏览器访问：
+
+- 前端页面: <http://127.0.0.1:5173/>
+
+后端 CORS 当前只允许精确来源 `http://127.0.0.1:5173`。不要使用 `localhost:5173` 代替，因为协议、主机和端口共同决定来源。
+
 ## PowerShell 调用示例
 
 扫描 URL：
@@ -315,7 +337,7 @@ Invoke-RestMethod `
 当前实际结果：
 
 ```text
-31 passed, 1 warning
+34 passed, 1 warning
 ```
 
 警告来自 `starlette.testclient` 对 `anyio.abc.BlockingPortal` 的第三方弃用提示，不影响测试结果。
@@ -327,6 +349,7 @@ Invoke-RestMethod `
 - 真实模型预测结果和重复输入的数值稳定性。
 - PostgreSQL 扫描记录保存、事务顺序、提交失败回滚和数据库异常处理。
 - 历史列表分页、稳定倒序、详情查询、`404` 和 `503`。
+- 历史时间在 API 中带有明确的 UTC 偏移。
 - 30 个 URL 特征、IP/编码协议特征和路径边界。
 - CLI 成功输出，以及非法 URL 的非零退出行为。
 - 数据库连接配置和模型特征数量契约。
@@ -352,6 +375,16 @@ day1/
 |-- models/
 |   `-- day06/
 |       `-- random_forest.joblib
+|-- frontend/
+|   |-- src/
+|   |   |-- types/
+|   |   |   `-- scan.ts
+|   |   |-- App.tsx
+|   |   |-- ErrorBoundary.tsx
+|   |   |-- ScanResultCard.tsx
+|   |   `-- main.tsx
+|   |-- package.json
+|   `-- vite.config.ts
 |-- reports/
 |   `-- day06/
 |       |-- metrics.json
@@ -401,7 +434,7 @@ day1/
 - 模型可能依赖 `has_https`、`starts_with_www` 等捷径特征，真实泛化能力尚未通过独立数据验证。
 - 特征重要性表示模型总体使用程度，不是单条 URL 的因果解释。
 - `joblib.load()` 只应加载自己生成或明确可信的模型文件。
-- PostgreSQL、Docker Compose 和后端接口已接入；前端、CI、生产部署和数据库迁移尚未实现。
+- PostgreSQL、Docker Compose、后端接口和 React 前端已接入；前端自动化测试、CI、生产部署和数据库迁移尚未实现。
 - 当前自动化测试主要使用假 Session 或服务替身，真实 PostgreSQL 写读仍以手工集成验收为主。
 - `.venv` 是本地生成的虚拟环境，不提交到 Git。
 - 依赖通过 `requirements.txt` 重建。

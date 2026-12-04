@@ -4,9 +4,9 @@ from sqlalchemy.exc import SQLAlchemyError
 from app.database import get_db
 from app.model_loader import load_model
 from app.scan_service import (get_scan_detail, get_scan_history, perform_scan)
-from app.schemas import ScanRequest, ScanResponse
-
-
+from app.schemas import ScanRequest, ScanResponse, ScanExplanationResponse
+from fastapi.middleware.cors import CORSMiddleware
+from app.prediction_service import build_key_features
 
 
 
@@ -15,7 +15,14 @@ async def lifespan(app:FastAPI):
     app.state.model = load_model()
     yield
 
-app = FastAPI(title="URL Risk Lab", version="0.2.0", lifespan=lifespan)
+app = FastAPI(title="URL Risk Lab", version="0.3.0", lifespan=lifespan)
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["http://127.0.0.1:5173"],
+    allow_methods=["GET", "POST"],
+    allow_headers=["Content-Type"],
+)
+
 
 
 @app.get("/health")
@@ -28,7 +35,7 @@ def ping():
     return {"message": "pong"}
 
 
-@app.post("/api/scan", response_model=ScanResponse)
+@app.post("/api/scan", response_model=ScanExplanationResponse)
 def post_scan(
     payload: ScanRequest,
     request: Request,
@@ -39,6 +46,10 @@ def post_scan(
             session=session,
             model=request.app.state.model,
             raw_url=payload.url,
+        )
+        key_features = build_key_features(
+            request.app.state.model,
+            saved_scan.url_canonical,
         )
     except ValueError as error:
         raise HTTPException(
@@ -51,7 +62,7 @@ def post_scan(
             detail="扫描结果保存失败，请稍后重试",
         ) from None
 
-    return ScanResponse(
+    return ScanExplanationResponse(
         scan_id=saved_scan.scan_id,
         url_raw=saved_scan.url_raw,
         url_canonical=saved_scan.url_canonical,
@@ -60,6 +71,7 @@ def post_scan(
         request_source=saved_scan.request_source,
         model_version=saved_scan.model_version,
         created_at=saved_scan.created_at,
+        key_features=key_features,
     )
 
 

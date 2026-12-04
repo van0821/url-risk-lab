@@ -1,7 +1,7 @@
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, field_serializer
 
 
 class ScanResponse(BaseModel):
@@ -16,5 +16,22 @@ class ScanResponse(BaseModel):
     model_version: str
     created_at: datetime
 
+    @field_serializer("created_at")
+    def serialize_created_at(self, value: datetime) -> str:
+        if value.tzinfo is None:
+            value = value.replace(tzinfo=timezone.utc)
+        return value.isoformat()
+
+
 class ScanRequest(BaseModel):
     url: str
+
+
+class KeyFeature(BaseModel):
+    feature: str
+    value: float
+    importance: float
+
+
+class ScanExplanationResponse(ScanResponse):
+    key_features: list[KeyFeature]
