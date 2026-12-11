@@ -1,5 +1,7 @@
 # URL Risk Lab
 
+[![CI](https://github.com/van0821/url-risk-lab/actions/workflows/ci.yml/badge.svg)](https://github.com/van0821/url-risk-lab/actions/workflows/ci.yml)
+
 一个用于学习 AI 恶意网址检测的零基础项目。`v0.3` 已完成 URL 规范化、30 个 URL 文本特征、RandomForest 离线训练、模型评估、命令行预测、FastAPI + PostgreSQL 后端，以及 React + TypeScript 前端。浏览器可以提交 URL、展示风险结果、分页查看历史并打开单条详情。
 
 项目只分析 URL 文本，不访问、点击或执行待检测网站。
