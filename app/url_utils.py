@@ -31,10 +31,12 @@ def normalize_url(raw_url):
     else:
         default_port = None
 
+    host_for_netloc = f"[{host}]" if ":" in host else host
+
     if port is None or port == default_port:
-        netloc = host
+        netloc = host_for_netloc
     else:
-        netloc = f"{host}:{port}"
+        netloc = f"{host_for_netloc}:{port}"
 
     path = parts.path or "/"
 

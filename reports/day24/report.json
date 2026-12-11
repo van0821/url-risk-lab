@@ -1,0 +1,299 @@
+{
+  "day": 24,
+  "model_version": "day06-random-forest-v1",
+  "comparison_thresholds": [
+    0.05,
+    0.1,
+    0.2,
+    0.3,
+    0.5
+  ],
+  "current_deployment_threshold": 0.1,
+  "candidate_threshold": 0.5,
+  "candidate_threshold_metrics": {
+    "split": "validation",
+    "threshold": 0.5,
+    "tn": 20088,
+    "fp": 11,
+    "fn": 111,
+    "tp": 16966,
+    "precision": 0.9993520645579314,
+    "recall": 0.9935000292791474,
+    "f1": 0.9964174546308804,
+    "accuracy": 0.9967183128900365,
+    "false_positive_rate": 0.0005472909099955222,
+    "false_negative_rate": 0.006499970720852608
+  },
+  "threshold_policy": "Among validation thresholds with recall >= 0.99, select the lowest false-positive rate. Test metrics are reported after selection and do not participate.",
+  "data": {
+    "features_path": "D:\\sentilab\\data\\processed\\day06\\features.csv",
+    "split_rows": {
+      "validation": 37176,
+      "test": 37065
+    },
+    "feature_count": 30
+  },
+  "threshold_comparison": [
+    {
+      "split": "validation",
+      "threshold": 0.05,
+      "tn": 19821,
+      "fp": 278,
+      "fn": 97,
+      "tp": 16980,
+      "precision": 0.9838915285664619,
+      "recall": 0.9943198454061017,
+      "f1": 0.9890782000873745,
+      "accuracy": 0.9899128469980633,
+      "false_positive_rate": 0.013831533907159561,
+      "false_negative_rate": 0.0056801545938982255
+    },
+    {
+      "split": "validation",
+      "threshold": 0.1,
+      "tn": 19920,
+      "fp": 179,
+      "fn": 102,
+      "tp": 16975,
+      "precision": 0.9895651160079282,
+      "recall": 0.9940270539321895,
+      "f1": 0.9917910665770793,
+      "accuracy": 0.9924413600172154,
+      "false_positive_rate": 0.00890591571719986,
+      "false_negative_rate": 0.005972946067810505
+    },
+    {
+      "split": "validation",
+      "threshold": 0.2,
+      "tn": 20013,
+      "fp": 86,
+      "fn": 107,
+      "tp": 16970,
+      "precision": 0.9949577861163227,
+      "recall": 0.9937342624582772,
+      "f1": 0.994345647906718,
+      "accuracy": 0.9948084785883365,
+      "false_positive_rate": 0.004278819841783173,
+      "false_negative_rate": 0.006265737541722785
+    },
+    {
+      "split": "validation",
+      "threshold": 0.3,
+      "tn": 20046,
+      "fp": 53,
+      "fn": 109,
+      "tp": 16968,
+      "precision": 0.9968861994007403,
+      "recall": 0.9936171458687123,
+      "f1": 0.9952489882104523,
+      "accuracy": 0.9956423499031634,
+      "false_positive_rate": 0.002636947111796607,
+      "false_negative_rate": 0.006382854131287697
+    },
+    {
+      "split": "validation",
+      "threshold": 0.5,
+      "tn": 20088,
+      "fp": 11,
+      "fn": 111,
+      "tp": 16966,
+      "precision": 0.9993520645579314,
+      "recall": 0.9935000292791474,
+      "f1": 0.9964174546308804,
+      "accuracy": 0.9967183128900365,
+      "false_positive_rate": 0.0005472909099955222,
+      "false_negative_rate": 0.006499970720852608
+    },
+    {
+      "split": "test",
+      "threshold": 0.05,
+      "tn": 20128,
+      "fp": 197,
+      "fn": 95,
+      "tp": 16645,
+      "precision": 0.9883030518940743,
+      "recall": 0.9943249701314217,
+      "f1": 0.9913048657018639,
+      "accuracy": 0.9921219479293134,
+      "false_positive_rate": 0.009692496924969249,
+      "false_negative_rate": 0.005675029868578256
+    },
+    {
+      "split": "test",
+      "threshold": 0.1,
+      "tn": 20217,
+      "fp": 108,
+      "fn": 97,
+      "tp": 16643,
+      "precision": 0.9935526237239568,
+      "recall": 0.994205495818399,
+      "f1": 0.9938789525544176,
+      "accuracy": 0.9944691757722919,
+      "false_positive_rate": 0.005313653136531365,
+      "false_negative_rate": 0.005794504181600955
+    },
+    {
+      "split": "test",
+      "threshold": 0.2,
+      "tn": 20281,
+      "fp": 44,
+      "fn": 102,
+      "tp": 16638,
+      "precision": 0.9973624265675578,
+      "recall": 0.9939068100358422,
+      "f1": 0.9956316198910897,
+      "accuracy": 0.9960609739646566,
+      "false_positive_rate": 0.002164821648216482,
+      "false_negative_rate": 0.0060931899641577065
+    },
+    {
+      "split": "test",
+      "threshold": 0.3,
+      "tn": 20307,
+      "fp": 18,
+      "fn": 105,
+      "tp": 16635,
+      "precision": 0.9989191136732121,
+      "recall": 0.9937275985663082,
+      "f1": 0.9963165932979966,
+      "accuracy": 0.9966815054633752,
+      "false_positive_rate": 0.0008856088560885609,
+      "false_negative_rate": 0.0062724014336917565
+    },
+    {
+      "split": "test",
+      "threshold": 0.5,
+      "tn": 20318,
+      "fp": 7,
+      "fn": 108,
+      "tp": 16632,
+      "precision": 0.9995793016407236,
+      "recall": 0.9935483870967742,
+      "f1": 0.996554720033554,
+      "accuracy": 0.9968973425064077,
+      "false_positive_rate": 0.00034440344403444036,
+      "false_negative_rate": 0.0064516129032258064
+    }
+  ],
+  "adversarial_set": {
+    "case_count": 30,
+    "expected_label_counts": {
+      "0": 10,
+      "unknown": 17,
+      "not_applicable": 3
+    },
+    "category_summary": {
+      "encoded": {
+        "total": 5,
+        "scored": 5,
+        "alerts": 5,
+        "labeled_false_positives": 5,
+        "unknown_alerts": 0,
+        "rejected": 0
+      },
+      "hard_negative": {
+        "total": 5,
+        "scored": 5,
+        "alerts": 5,
+        "labeled_false_positives": 5,
+        "unknown_alerts": 0,
+        "rejected": 0
+      },
+      "ip_literal": {
+        "total": 5,
+        "scored": 5,
+        "alerts": 5,
+        "labeled_false_positives": 0,
+        "unknown_alerts": 5,
+        "rejected": 0
+      },
+      "overlong": {
+        "total": 5,
+        "scored": 2,
+        "alerts": 2,
+        "labeled_false_positives": 0,
+        "unknown_alerts": 2,
+        "rejected": 3
+      },
+      "punycode": {
+        "total": 5,
+        "scored": 5,
+        "alerts": 5,
+        "labeled_false_positives": 0,
+        "unknown_alerts": 5,
+        "rejected": 0
+      },
+      "short_link": {
+        "total": 5,
+        "scored": 5,
+        "alerts": 5,
+        "labeled_false_positives": 0,
+        "unknown_alerts": 5,
+        "rejected": 0
+      }
+    },
+    "threshold_summary": [
+      {
+        "threshold": 0.05,
+        "scored": 27,
+        "alerts": 27,
+        "labeled_false_positives": 10,
+        "unknown_alerts": 17,
+        "rejected": 3
+      },
+      {
+        "threshold": 0.1,
+        "scored": 27,
+        "alerts": 27,
+        "labeled_false_positives": 10,
+        "unknown_alerts": 17,
+        "rejected": 3
+      },
+      {
+        "threshold": 0.2,
+        "scored": 27,
+        "alerts": 27,
+        "labeled_false_positives": 10,
+        "unknown_alerts": 17,
+        "rejected": 3
+      },
+      {
+        "threshold": 0.3,
+        "scored": 27,
+        "alerts": 27,
+        "labeled_false_positives": 10,
+        "unknown_alerts": 17,
+        "rejected": 3
+      },
+      {
+        "threshold": 0.5,
+        "scored": 27,
+        "alerts": 27,
+        "labeled_false_positives": 10,
+        "unknown_alerts": 17,
+        "rejected": 3
+      }
+    ],
+    "current_threshold_summary": {
+      "scored": 27,
+      "alerts": 27,
+      "labeled_false_positives": 10,
+      "unknown_alerts": 17,
+      "rejected": 3
+    },
+    "candidate_threshold_summary": {
+      "scored": 27,
+      "alerts": 27,
+      "labeled_false_positives": 10,
+      "unknown_alerts": 17,
+      "rejected": 3
+    }
+  },
+  "findings": [
+    "Raising the threshold can reduce false positives but increases false negatives.",
+    "Unknown and rejected adversarial cases are excluded from confusion-matrix counts.",
+    "IPv6 normalization previously dropped brackets; the regression test now preserves them.",
+    "The source dataset has collection bias; high test metrics do not establish real-world safety.",
+    "All scored adversarial cases still alert at 0.5, so threshold adjustment alone does not remove the observed false positives."
+  ]
+}

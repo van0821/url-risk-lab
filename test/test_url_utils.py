@@ -11,3 +11,12 @@ def test_normalize_url_removes_default_port_and_fragment():
 def test_normalize_url_rejects_ftp():
     with pytest.raises(ValueError, match="http/https"):
         normalize_url("ftp://example.com/file")
+
+
+def test_normalize_url_preserves_ipv6_brackets():
+    assert normalize_url(
+        "https://[2001:db8::1]/status"
+    ) == "https://[2001:db8::1]/status"
+    assert normalize_url(
+        "https://[2001:db8::1]:8443/status"
+    ) == "https://[2001:db8::1]:8443/status"

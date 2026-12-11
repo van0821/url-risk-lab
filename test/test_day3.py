@@ -154,3 +154,93 @@ def test_scan_returns_key_features(client):
 
     importances = [item["importance"] for item in features]
     assert importances == sorted(importances, reverse=True)
+
+
+def test_url_over_2048_returns_422(client):
+    response = client.post(
+        "/api/scan",
+        json={"url": "https://example.com/" + "a" * 2049},
+    )
+
+    assert response.status_code == 422
+    assert response.json()["detail"][0]["loc"] == ["body", "url"]
+
+
+def test_url_at_2048_is_accepted(client):
+    prefix = "https://example.com/"
+    raw_url = prefix + "a" * (2048 - len(prefix))
+
+    assert len(raw_url) == 2048
+
+    response = client.post("/api/scan", json={"url": raw_url})
+
+    assert response.status_code == 200
+
+
+def test_cors_preflight_allows_scan_post(client):
+    response = client.options(
+        "/api/scan",
+        headers={
+            "Origin": "http://127.0.0.1:5173",
+            "Access-Control-Request-Method": "POST",
+            "Access-Control-Request-Headers": "content-type",
+        },
+    )
+
+    assert response.status_code == 200
+    assert (
+        response.headers["access-control-allow-origin"]
+        == "http://127.0.0.1:5173"
+    )
+    assert "POST" in response.headers["access-control-allow-methods"]
+
+
+def test_cors_preflight_rejects_unknown_origin(client):
+    response = client.options(
+        "/api/scan",
+        headers={
+            "Origin": "https://untrusted.example",
+            "Access-Control-Request-Method": "POST",
+            "Access-Control-Request-Headers": "content-type",
+        },
+    )
+
+    assert response.status_code == 400
+    assert "access-control-allow-origin" not in response.headers
+
+
+def test_oversized_request_body_returns_413(client):
+    response = client.post(
+        "/api/scan",
+        json={
+            "url": "https://example.com/",
+            "padding": "a" * (20 * 1024),
+        },
+    )
+
+    assert response.status_code == 413
+
+
+def test_sixth_scan_in_window_returns_429(client):
+    allowed_origin = "http://127.0.0.1:5173"
+
+    for _ in range(5):
+        response = client.post(
+            "/api/scan",
+            json={"url": "https://example.com/rate-limit"},
+            headers={"Origin": allowed_origin},
+        )
+        assert response.status_code == 200
+
+    response = client.post(
+        "/api/scan",
+        json={"url": "https://example.com/rate-limit"},
+        headers={"Origin": allowed_origin},
+    )
+
+    assert response.status_code == 429
+    assert 1 <= int(response.headers["retry-after"]) <= 60
+    assert (
+        response.headers["access-control-allow-origin"]
+        == allowed_origin
+    )

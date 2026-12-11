@@ -102,11 +102,20 @@ Content-Type: application/json
 
 ### 错误码
 
-- `400`：协议不是 HTTP/HTTPS、URL 缺少域名，或端口无法解析。
+- `400`：协议不是 HTTP/HTTPS、URL 缺少域名、端口无法解析，或 `Content-Length` 不是合法数字。
 - `404`：请求的路径不存在，或指定的扫描记录不存在。
-- `422`：请求体缺少 `url`，或 `limit` 的类型、范围不合法。
+- `413`：整个 HTTP 请求体超过 16 KiB。
+- `422`：请求体缺少 `url`、URL 超过 2048 个字符，或 `limit` 的类型、范围不合法。
+- `429`：同一客户端在 60 秒窗口内超过 5 次扫描请求。
 - `503`：数据库连接或查询失败，服务当前无法完成请求。
 - `500`：服务端发生未处理异常。客户端输入错误不应使用该状态码。
+
+### 输入与访问限制
+
+- `POST /api/scan` 的 `url` 字段最多 2048 个字符。
+- 通过 `Content-Length` 检查整个 HTTP 请求体，超过 16 KiB 时返回 `413`。
+- `POST /api/scan` 按客户端 IP 限流：60 秒内最多 5 次，超限返回 `429` 和 `Retry-After`。
+- CORS 白名单只允许前端来源 `http://127.0.0.1:5173`。
 
 ## 历史接口
 
@@ -242,6 +251,42 @@ Invoke-RestMethod -Uri 'http://127.0.0.1:8000/health'
 docker compose logs -f api
 ```
 
+## 结构化日志与隐私（Day 23）
+
+每次 HTTP 请求由服务端生成 `request_id`，并通过响应头 `X-Request-ID` 返回。它与日志中的 `request_id` 相同，可用于关联一次请求。
+
+扫描成功日志示例：
+
+```json
+{
+  "timestamp": "2026-12-09T02:53:37.075164+00:00",
+  "event": "scan_completed",
+  "request_id": "req-e8073c637f1a48fea69cc1af34ea7dac",
+  "scan_id": "scan-6d5fd5c092c64655bc679626a632b353",
+  "status_code": 200,
+  "label_result": "phishing",
+  "risk_score": 1.0,
+  "request_source": "api",
+  "model_version": "day06-random-forest-v1",
+  "duration_ms": 39
+}
+```
+
+扫描失败日志示例：
+
+```json
+{
+  "timestamp": "2026-12-09T02:53:37.205202+00:00",
+  "event": "scan_failed",
+  "request_id": "req-c591a68af09247b08d2ba281d8ef598e",
+  "status_code": 400,
+  "error_type": "invalid_url",
+  "duration_ms": 0
+}
+```
+
+日志只记录定位事件所需的元数据，不记录 `url_raw`、`url_canonical`、密码、Token、`Authorization` 或 `Cookie`。异常原文也不直接写入日志，因为它未来可能包含用户输入或数据库内部信息。
+
 停止并移除容器与网络，但保留命名卷中的数据：
 
 ```powershell
@@ -337,7 +382,7 @@ Invoke-RestMethod `
 当前实际结果：
 
 ```text
-34 passed, 1 warning
+47 passed, 1 warning
 ```
 
 警告来自 `starlette.testclient` 对 `anyio.abc.BlockingPortal` 的第三方弃用提示，不影响测试结果。
@@ -345,7 +390,9 @@ Invoke-RestMethod `
 当前测试覆盖：
 
 - 健康检查和 Ping 接口。
+- 每次响应返回 `X-Request-ID`，成功和失败扫描输出不含敏感信息的 JSON 日志。
 - 扫描请求结构、非法协议、非法端口和 URL 规范化。
+- 2048 字符 URL 边界、16 KiB 请求体、CORS 允许/拒绝来源和 5 次/60 秒限流。
 - 真实模型预测结果和重复输入的数值稳定性。
 - PostgreSQL 扫描记录保存、事务顺序、提交失败回滚和数据库异常处理。
 - 历史列表分页、稳定倒序、详情查询、`404` 和 `503`。
@@ -360,6 +407,7 @@ Invoke-RestMethod `
 day1/
 |-- app/
 |   |-- __init__.py
+|   |-- audit.py
 |   |-- database.py
 |   |-- main.py
 |   |-- model_loader.py
@@ -400,6 +448,7 @@ day1/
 |-- test/
 |   |-- conftest.py
 |   |-- test_day3.py
+|   |-- test_day23_logging.py
 |   |-- test_day06_features.py
 |   |-- test_day07_cli.py
 |   |-- test_day10_database.py
@@ -434,6 +483,11 @@ day1/
 - 模型可能依赖 `has_https`、`starts_with_www` 等捷径特征，真实泛化能力尚未通过独立数据验证。
 - 特征重要性表示模型总体使用程度，不是单条 URL 的因果解释。
 - `joblib.load()` 只应加载自己生成或明确可信的模型文件。
+- CORS 白名单是浏览器侧策略，不能替代身份认证，也不能阻止脚本直接请求 API。
+- 当前请求体大小限制依赖 `Content-Length`；生产环境还应在反向代理或 ASGI 流式层限制分块请求体。
+- 当前限流计数保存在单个 Python 进程内，服务重启会清空；多进程部署需要 Redis 或网关级共享限流。
+- 当前审计事件写入应用日志，尚未接入独立、不可篡改的审计存储、集中检索、日志轮转和保留期限策略。
+- 413、429 等未进入扫描业务层的拒绝事件目前只返回 `X-Request-ID`，尚未写入审计日志。
 - PostgreSQL、Docker Compose、后端接口和 React 前端已接入；前端自动化测试、CI、生产部署和数据库迁移尚未实现。
 - 当前自动化测试主要使用假 Session 或服务替身，真实 PostgreSQL 写读仍以手工集成验收为主。
 - `.venv` 是本地生成的虚拟环境，不提交到 Git。

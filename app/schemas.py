@@ -1,7 +1,7 @@
 from datetime import datetime, timezone
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, field_serializer
+from pydantic import BaseModel, ConfigDict, Field, field_serializer
 
 
 class ScanResponse(BaseModel):
@@ -24,7 +24,7 @@ class ScanResponse(BaseModel):
 
 
 class ScanRequest(BaseModel):
-    url: str
+    url: str = Field(max_length=2048)
 
 
 class KeyFeature(BaseModel):
