@@ -41,7 +41,7 @@ function App() {
 
       try {
         const response = await fetch(
-        `http://127.0.0.1:8000/api/scans?limit=5&offset=${offset}`,
+        `/api/scans?limit=5&offset=${offset}`,
         {
           signal: AbortSignal.timeout(5000),
         },
@@ -76,7 +76,7 @@ function App() {
 
   try {
     const response = await fetch(
-      `http://127.0.0.1:8000/api/scans/${scanId}`,
+      `/api/scans/${scanId}`,
       {
         signal: AbortSignal.timeout(5000),
       },
@@ -138,7 +138,7 @@ function App() {
           setIsLoading(true)
 
           try {
-            const response = await fetch('http://127.0.0.1:8000/api/scan', {
+            const response = await fetch('/api/scan', {
               method: 'POST',
               headers: {
                 'Content-Type': 'application/json',

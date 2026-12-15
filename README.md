@@ -6,6 +6,14 @@
 
 项目只分析 URL 文本，不访问、点击或执行待检测网站。
 
+## 10 分钟快速入口
+
+- 先读架构、数据流、威胁模型和已知限制：[Day 27 项目文档](docs/day27_architecture_and_threat_model.md)
+- 本地启动：按[环境要求](#环境要求)准备环境，再执行 [Docker Compose 一键启动](#docker-compose-一键启动day-26)
+- 安全与能力边界见[安全边界](#安全边界)
+
+最短验收流程是：准备 `.env` -> 执行 `docker compose up -d --build` -> 用 `docker compose ps` 确认 API 和 PostgreSQL 为 `healthy` -> 访问 `http://127.0.0.1:8080/` 提交一条 URL。
+
 ## 当前功能
 
 ### FastAPI 接口
@@ -117,7 +125,7 @@ Content-Type: application/json
 - `POST /api/scan` 的 `url` 字段最多 2048 个字符。
 - 通过 `Content-Length` 检查整个 HTTP 请求体，超过 16 KiB 时返回 `413`。
 - `POST /api/scan` 按客户端 IP 限流：60 秒内最多 5 次，超限返回 `429` 和 `Retry-After`。
-- CORS 白名单只允许前端来源 `http://127.0.0.1:5173`。
+- 开发模式 CORS 白名单只允许 Vite 前端来源 `http://127.0.0.1:5173`；Compose 部署通过同源 Nginx `/api/` 反向代理访问后端。
 
 ## 历史接口
 
@@ -222,7 +230,7 @@ psycopg[binary]==3.3.9
 python-dotenv==1.2.4
 ```
 
-## Docker Compose 启动（Day 13）
+## Docker Compose 一键启动（Day 26）
 
 前置条件：Docker Desktop 已启动。
 
@@ -234,17 +242,36 @@ Copy-Item .env.example .env
 
 如果 `.env` 已存在，不要覆盖它。
 
-启动 API 和 PostgreSQL：
+构建并启动前端、API 和 PostgreSQL：
 
 ```powershell
 docker compose up -d --build
 ```
 
-检查服务状态和健康检查：
+检查三个服务的状态。PostgreSQL 和 API 应显示 `healthy`：
 
 ```powershell
 docker compose ps
+```
+
+浏览器访问统一前端入口：
+
+```text
+http://127.0.0.1:8080/
+```
+
+Nginx 会返回 React 构建后的静态页面，并把浏览器发往 `/api/...` 的请求转发到内部 `api:8000`。因此页面不需要写死后端地址。
+
+直接检查 API 健康状态：
+
+```powershell
 Invoke-RestMethod -Uri 'http://127.0.0.1:8000/health'
+```
+
+通过 Nginx 检查反向代理：
+
+```powershell
+Invoke-RestMethod -Uri 'http://127.0.0.1:8080/api/ping'
 ```
 
 查看 API 日志：
@@ -252,6 +279,15 @@ Invoke-RestMethod -Uri 'http://127.0.0.1:8000/health'
 ```powershell
 docker compose logs -f api
 ```
+
+验证重启恢复：
+
+```powershell
+docker compose down
+docker compose up -d
+```
+
+`docker compose down` 会删除容器和网络，但保留数据库命名卷。重新启动后，原有扫描历史仍应存在。
 
 ## 结构化日志与隐私（Day 23）
 
@@ -384,7 +420,7 @@ Invoke-RestMethod `
 当前实际结果：
 
 ```text
-47 passed, 1 warning
+54 passed, 1 warning
 ```
 
 警告来自 `starlette.testclient` 对 `anyio.abc.BlockingPortal` 的第三方弃用提示，不影响测试结果。
@@ -425,7 +461,13 @@ day1/
 |-- models/
 |   `-- day06/
 |       `-- random_forest.joblib
+|-- docs/
+|   |-- day08_database_design.md
+|   `-- day27_architecture_and_threat_model.md
 |-- frontend/
+|   |-- .dockerignore
+|   |-- Dockerfile
+|   |-- nginx.conf
 |   |-- src/
 |   |   |-- types/
 |   |   |   `-- scan.ts
@@ -490,7 +532,9 @@ day1/
 - 当前限流计数保存在单个 Python 进程内，服务重启会清空；多进程部署需要 Redis 或网关级共享限流。
 - 当前审计事件写入应用日志，尚未接入独立、不可篡改的审计存储、集中检索、日志轮转和保留期限策略。
 - 413、429 等未进入扫描业务层的拒绝事件目前只返回 `X-Request-ID`，尚未写入审计日志。
-- PostgreSQL、Docker Compose、后端接口和 React 前端已接入；前端自动化测试、CI、生产部署和数据库迁移尚未实现。
+- PostgreSQL、Docker Compose、Nginx 反向代理、后端接口和 React 前端已接入，并完成本地三容器启动、健康检查和数据库卷重启持久化验收。
+- CI 已通过 GitHub Actions 运行后端测试、前端 lint 和 build。
+- 尚未完成公网服务器部署、域名与 TLS、生产环境备份恢复、数据库迁移和跨实例限流。
 - 当前自动化测试主要使用假 Session 或服务替身，真实 PostgreSQL 写读仍以手工集成验收为主。
 - `.venv` 是本地生成的虚拟环境，不提交到 Git。
 - 依赖通过 `requirements.txt` 重建。
