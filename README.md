@@ -2,12 +2,13 @@
 
 [![CI](https://github.com/van0821/url-risk-lab/actions/workflows/ci.yml/badge.svg)](https://github.com/van0821/url-risk-lab/actions/workflows/ci.yml)
 
-一个用于学习 AI 恶意网址检测的零基础项目。`v0.3` 已完成 URL 规范化、30 个 URL 文本特征、RandomForest 离线训练、模型评估、命令行预测、FastAPI + PostgreSQL 后端，以及 React + TypeScript 前端。浏览器可以提交 URL、展示风险结果、分页查看历史并打开单条详情。
+一个用于学习 AI 恶意网址检测的零基础项目。`v1.0` 已完成 URL 规范化、30 个 URL 文本特征、RandomForest 离线训练与评估、命令行预测、FastAPI + PostgreSQL 后端、React + TypeScript 前端、输入与访问限制、结构化审计日志、GitHub Actions CI，以及 Nginx 反向代理下的本地三容器 Docker Compose 部署。浏览器可以提交 URL、展示风险结果、分页查看历史并打开单条详情。
 
 项目只分析 URL 文本，不访问、点击或执行待检测网站。
 
 ## 10 分钟快速入口
 
+- 了解项目定位、模型边界和工程证据：[Day 28 项目总结](docs/day28_project_summary.md)
 - 先读架构、数据流、威胁模型和已知限制：[Day 27 项目文档](docs/day27_architecture_and_threat_model.md)
 - 本地启动：按[环境要求](#环境要求)准备环境，再执行 [Docker Compose 一键启动](#docker-compose-一键启动day-26)
 - 安全与能力边界见[安全边界](#安全边界)
@@ -254,6 +255,12 @@ docker compose up -d --build
 docker compose ps
 ```
 
+当前 Compose 将 PostgreSQL 容器的 `5432` 端口映射到宿主机 `127.0.0.1:55432`，容器内的 API 仍通过服务名访问 `postgres:5432`。使用宿主机上的数据库工具连接时，请填写 `127.0.0.1:55432`。如果 Windows 提示 `5432` 端口被保留或拒绝访问，可用下面的命令确认端口保留范围：
+
+```powershell
+netsh interface ipv4 show excludedportrange protocol=tcp
+```
+
 浏览器访问统一前端入口：
 
 ```text
@@ -463,7 +470,8 @@ day1/
 |       `-- random_forest.joblib
 |-- docs/
 |   |-- day08_database_design.md
-|   `-- day27_architecture_and_threat_model.md
+|   |-- day27_architecture_and_threat_model.md
+|   `-- day28_project_summary.md
 |-- frontend/
 |   |-- .dockerignore
 |   |-- Dockerfile

@@ -28,7 +28,7 @@ async def lifespan(app: FastAPI):
 
 
 MAX_REQUEST_BODY_BYTES = 16 * 1024
-app = FastAPI(title="URL Risk Lab", version="0.3.0", lifespan=lifespan)
+app = FastAPI(title="URL Risk Lab", version="1.0.0", lifespan=lifespan)
 
 
 @app.middleware("http")
